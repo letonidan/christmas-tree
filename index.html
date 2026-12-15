@@ -4,6 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Новогодняя гирлянда · счётчик · календарь · игра</title>
+
+  <!-- === НОВОЕ: Аналитика Cloudflare Web Analytics === -->
+  <!-- Вставьте ваш токен из Cloudflare Dashboard → Web Analytics -->
+  <script>
+    window.CF_ANALYTICS_TOKEN = ''; // например: 'a1b2c3d4e5f6...'
+    window.GOATCOUNTER_CODE = '';   // например: 'letonidan' (опционально)
+  </script>
+  <script>
+    (function() {
+      // Cloudflare Web Analytics
+      if (window.CF_ANALYTICS_TOKEN) {
+        var s = document.createElement('script');
+        s.defer = true;
+        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        s.setAttribute('data-cf-beacon', JSON.stringify({ token: window.CF_ANALYTICS_TOKEN }));
+        document.head.appendChild(s);
+      }
+      // GoatCounter (опционально)
+      if (window.GOATCOUNTER_CODE) {
+        var g = document.createElement('script');
+        g.async = true;
+        g.setAttribute('data-goatcounter', 'https://' + window.GOATCOUNTER_CODE + '.goatcounter.com/count');
+        g.src = 'https://gc.zgo.at/count.js';
+        document.head.appendChild(g);
+      }
+    })();
+  </script>
+
   <script>
     (function() {
       const cores = navigator.hardwareConcurrency || 4;
@@ -15,6 +43,7 @@
       }
     })();
   </script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -1908,6 +1937,95 @@
 
       const keys = { left: false, right: false };
 
+      // === НОВОЕ: управление наклоном телефона ===
+      const tilt = {
+        enabled: false,     // разрешено ли устройство
+        active: false,      // идёт ли управление прямо сейчас
+        gamma: 0,           // текущий наклон влево/вправо (градусы)
+        targetX: null,      // целевая позиция санок
+        maxAngle: 25,       // при каком угле наклона санки на краю
+        deadzone: 2,        // мёртвая зона в градусах
+        smoothing: 0.25     // сглаживание (0..1)
+      };
+      let tiltHandler = null;
+      let tiltPermissionAsked = false;
+
+      // === НОВОЕ: запрос разрешения на iOS 13+ ===
+      async function requestTiltPermission() {
+        if (tilt.enabled || tiltPermissionAsked) return;
+        tiltPermissionAsked = true;
+
+        // Проверяем, поддерживается ли вообще DeviceOrientation
+        if (typeof window.DeviceOrientationEvent === 'undefined') {
+          showToast('📱 Наклон недоступен на этом устройстве');
+          return;
+        }
+
+        // iOS 13+ требует явного разрешения
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const result = await DeviceOrientationEvent.requestPermission();
+            if (result === 'granted') {
+              enableTilt();
+            } else {
+              showToast('📱 Доступ к наклону отклонён — управляйте пальцем');
+            }
+          } catch (e) {
+            // Часто возникает в sandbox/iframe или при отсутствии жеста пользователя
+            showToast('📱 Наклон недоступен — управляйте пальцем');
+          }
+        } else {
+          // Android / десктоп: разрешение не требуется
+          enableTilt();
+        }
+      }
+
+      function enableTilt() {
+        if (tilt.enabled) return;
+        tilt.enabled = true;
+
+        tiltHandler = function(e) {
+          if (!running || paused) return;
+          if (typeof e.gamma !== 'number') return;
+          tilt.gamma = e.gamma; // -90..90, влево/вправо
+          tilt.active = true;
+        };
+
+        window.addEventListener('deviceorientation', tiltHandler, true);
+      }
+
+      function disableTilt() {
+        if (tiltHandler) {
+          window.removeEventListener('deviceorientation', tiltHandler, true);
+          tiltHandler = null;
+        }
+        tilt.enabled = false;
+        tilt.active = false;
+        tilt.targetX = null;
+      }
+
+      function applyTiltMovement(dt) {
+        if (!tilt.active || !tilt.enabled) return;
+        if (typeof tilt.gamma !== 'number') return;
+
+        // Мёртвая зона
+        let g = tilt.gamma;
+        if (Math.abs(g) < tilt.deadzone) g = 0;
+
+        // Нормализуем: -maxAngle..+maxAngle → -1..1
+        let norm = g / tilt.maxAngle;
+        norm = Math.max(-1, Math.min(1, norm));
+
+        // Целевая позиция санок
+        const target = (norm * 0.5 + 0.5) * boxW;
+        tilt.targetX = target;
+
+        // Плавное сглаживание
+        const current = basketX;
+        const next = current + (target - current) * tilt.smoothing;
+        setBasketX(next);
+      }
+
       bestEl.textContent = best;
 
       /* ====== УПРАВЛЕНИЕ ПОЛНОЭКРАННЫМ РЕЖИМОМ ====== */
@@ -1927,7 +2045,6 @@
       function enterPseudoFullscreen() {
         pseudoFullscreenActive = true;
         document.body.classList.add('pseudo-fullscreen-body');
-        // Пересчитываем размеры после смены layout
         requestAnimationFrame(() => {
           measure();
           setBasketX(boxW / 2);
@@ -1945,14 +2062,12 @@
       }
 
       function enterFullscreen(el) {
-        // Пытаемся использовать настоящий Fullscreen API
         if (isFullscreenApiAvailable()) {
           try {
             const req = el.requestFullscreen || el.webkitRequestFullscreen;
             const res = req.call(el);
             if (res && res.then) {
               res.catch(() => {
-                // Если API есть, но заблокирован (sandbox), используем CSS-фолбэк
                 enterPseudoFullscreen();
               });
             }
@@ -1961,12 +2076,10 @@
             // ignore, переходим к фолбэку
           }
         }
-        // Fullscreen API недоступен — используем CSS-фолбэк
         enterPseudoFullscreen();
       }
 
       function exitFullscreen() {
-        // Выход из настоящего fullscreen
         if (document.fullscreenElement) {
           try {
             if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -1977,7 +2090,6 @@
             if (document.webkitExitFullscreen) document.webkitExitFullscreen();
           } catch (e) {}
         }
-        // Выход из CSS-фолбэка
         exitPseudoFullscreen();
       }
 
@@ -2247,6 +2359,7 @@
         if (!running || paused) return;
         const rect = box.getBoundingClientRect();
         setBasketX(e.clientX - rect.left);
+        tilt.targetX = null; // ручное управление перебивает наклон
       }
 
       function onTouchMove(e) {
@@ -2254,12 +2367,14 @@
         e.preventDefault();
         const rect = box.getBoundingClientRect();
         setBasketX(e.touches[0].clientX - rect.left);
+        tilt.targetX = null;
       }
 
       function onTouchStart(e) {
         if (!running || paused) return;
         const rect = box.getBoundingClientRect();
         setBasketX(e.touches[0].clientX - rect.left);
+        tilt.targetX = null;
       }
 
       function attachBoxHandlers() {
@@ -2281,6 +2396,8 @@
         clearAll();
         resetBonuses();
         detachBoxHandlers();
+        tilt.targetX = null;
+        tilt.active = false;
 
         nextSessionAt = 0;
         sessionUntil = 0;
@@ -2319,6 +2436,8 @@
         paused = false;
         clearAll();
         detachBoxHandlers();
+        tilt.targetX = null;
+        tilt.active = false;
 
         nextSessionAt = 0;
         sessionUntil = 0;
@@ -2357,6 +2476,8 @@
         paused = false;
         clearAll();
         detachBoxHandlers();
+        tilt.targetX = null;
+        tilt.active = false;
 
         if (score > best) {
           best = score;
@@ -2384,6 +2505,9 @@
       }
 
       function startGame() {
+        // === НОВОЕ: запрашиваем разрешение на наклон при старте ===
+        requestTiltPermission();
+
         enterFullscreen(box);
         measure();
         clearAll();
@@ -2407,6 +2531,7 @@
         blackoutUntil = 0;
         keys.left = false;
         keys.right = false;
+        tilt.targetX = null;
 
         setBasketX(boxW / 2);
 
@@ -2520,10 +2645,15 @@
         applyBasketSize();
         updateBonusIndicator(now);
 
+        // === НОВОЕ: управление наклоном телефона ===
+        applyTiltMovement(dtRaw);
+
         if (keys.left && !keys.right) {
           setBasketX(basketX - KEY_SPEED * dtRaw);
+          tilt.targetX = null;
         } else if (keys.right && !keys.left) {
           setBasketX(basketX + KEY_SPEED * dtRaw);
+          tilt.targetX = null;
         }
 
         let inSession = now < sessionUntil;
@@ -2847,6 +2977,12 @@
           if (oldW > 0) setBasketX(basketX * (boxW / oldW));
         }
       });
+
+      // === НОВОЕ: если пользователь отказался от наклона или устройство не поддерживает,
+      //     управление мышью/пальцем/клавишами остаётся полностью рабочим ===
+      if (typeof window.DeviceOrientationEvent === 'undefined') {
+        tilt.enabled = false;
+      }
 
       setTimeout(() => {
         measure();
