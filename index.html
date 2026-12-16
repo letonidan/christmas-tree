@@ -1158,7 +1158,8 @@
         const tiltX = window.__tilt ? window.__tilt.xNorm : 0;
         const maxSwingDeg = 28;
         for (const b of bulbs) {
-          const angle = tiltX * b.weight * maxSwingDeg;
+          // ИСПРАВЛЕНО: знак минус — лампочки качаются в сторону гравитации (как снежинки)
+          const angle = -tiltX * b.weight * maxSwingDeg;
           b.el.style.transform = `rotate(${angle.toFixed(2)}deg) scale(${b.baseScale})`;
         }
         requestAnimationFrame(bulbSwingLoop);
@@ -1211,7 +1212,7 @@
       let pseudoFullscreenActive = false;
       const keys = { left: false, right: false };
 
-      // === ВАРИАНТ B: наклон только на тач-устройствах ===
+      // === НАКЛОН: на тач-устройствах, но до конца игры ручной ввод имеет полный приоритет ===
       const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
       const tilt = { enabled: false, active: false, targetX: null, smoothing: 0.25 };
       let tiltPermissionAsked = false;
@@ -1220,7 +1221,6 @@
         if (tiltPermissionAsked) return;
         tiltPermissionAsked = true;
 
-        // На десктопе (без touch) наклон не включаем
         if (!isTouchDevice) {
           tilt.enabled = false;
           tilt.active = false;
@@ -1240,6 +1240,12 @@
         } else {
           initGlobalTilt(); tilt.enabled = true; tilt.active = true;
         }
+      }
+
+      // Захват управления пальцем/мышью/клавишами — полностью отключает наклон до конца игры
+      function takeManualControl() {
+        tilt.active = false;
+        tilt.targetX = null;
       }
 
       bestEl.textContent = best;
@@ -1421,24 +1427,25 @@
         basket.style.width = basketW + 'px'; basket.style.height = basketH + 'px';
       }
 
+      // Управление пальцем/мышью — полностью забирает контроль у наклона
       function onMouseMove(e) {
         if (!running || paused) return;
         const rect = box.getBoundingClientRect();
         setBasketX(e.clientX - rect.left);
-        tilt.targetX = null;
+        takeManualControl();
       }
       function onTouchMove(e) {
         if (!running || paused) return;
         e.preventDefault();
         const rect = box.getBoundingClientRect();
         setBasketX(e.touches[0].clientX - rect.left);
-        tilt.targetX = null;
+        takeManualControl();
       }
       function onTouchStart(e) {
         if (!running || paused) return;
         const rect = box.getBoundingClientRect();
         setBasketX(e.touches[0].clientX - rect.left);
-        tilt.targetX = null;
+        takeManualControl();
       }
       function attachBoxHandlers() {
         box.addEventListener('mousemove', onMouseMove);
@@ -1501,6 +1508,8 @@
         box.style.touchAction = 'auto';
       }
       function startGame() {
+        // Каждый новый старт снова разрешает наклон (если устройство тач)
+        tiltPermissionAsked = false;
         requestTiltPermission();
         enterFullscreen(box);
         measure(); clearAll(); resetBonuses();
@@ -1578,7 +1587,7 @@
         applyBasketSize();
         updateBonusIndicator(now);
 
-        // === ВАРИАНТ B: наклон только если он включён (тач-устройство) ===
+        // Наклон работает, пока пользователь не взял управление пальцем/мышью/клавишами
         if (tilt.enabled && tilt.active && window.__tilt) {
           const t = window.__tilt;
           updateGlobalScreenAngle();
@@ -1589,8 +1598,8 @@
           setBasketX(next);
         }
 
-        if (keys.left && !keys.right) { setBasketX(basketX - KEY_SPEED * dtRaw); tilt.targetX = null; }
-        else if (keys.right && !keys.left) { setBasketX(basketX + KEY_SPEED * dtRaw); tilt.targetX = null; }
+        if (keys.left && !keys.right) { setBasketX(basketX - KEY_SPEED * dtRaw); takeManualControl(); }
+        else if (keys.right && !keys.left) { setBasketX(basketX + KEY_SPEED * dtRaw); takeManualControl(); }
 
         let inSession = now < sessionUntil;
         if (!inSession && now >= nextSessionAt) {
@@ -1760,10 +1769,10 @@
       document.addEventListener('keydown', (e) => {
         if (isTypingTarget(document.activeElement)) return;
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') {
-          keys.left = true; if (running && !paused) e.preventDefault(); return;
+          keys.left = true; takeManualControl(); if (running && !paused) e.preventDefault(); return;
         }
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
-          keys.right = true; if (running && !paused) e.preventDefault(); return;
+          keys.right = true; takeManualControl(); if (running && !paused) e.preventDefault(); return;
         }
         if (e.key === ' ' || e.code === 'Space') { if (running) { e.preventDefault(); togglePause(); } return; }
         if (e.key === 'Enter') { if (!running || paused) { e.preventDefault(); if (!running) startGame(); else if (paused) togglePause(); } return; }
@@ -1831,7 +1840,7 @@
       flake.addEventListener('touchstart', (e) => { e.stopPropagation(); playJingle(); }, { passive: true });
     })();
 
-    // === ВАРИАНТ B: глобальный наклон только для тач-устройств ===
+    // === Глобальный наклон только для тач-устройств ===
     const isTouchDeviceGlobal = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (isTouchDeviceGlobal &&
         typeof window.DeviceOrientationEvent !== 'undefined' &&
