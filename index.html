@@ -6,29 +6,6 @@
   <title>Новогодняя гирлянда · счётчик · календарь · игра</title>
 
   <script>
-    window.CF_ANALYTICS_TOKEN = '';
-    window.GOATCOUNTER_CODE = '';
-  </script>
-  <script>
-    (function() {
-      if (window.CF_ANALYTICS_TOKEN) {
-        var s = document.createElement('script');
-        s.defer = true;
-        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-        s.setAttribute('data-cf-beacon', JSON.stringify({ token: window.CF_ANALYTICS_TOKEN }));
-        document.head.appendChild(s);
-      }
-      if (window.GOATCOUNTER_CODE) {
-        var g = document.createElement('script');
-        g.async = true;
-        g.setAttribute('data-goatcounter', 'https://' + window.GOATCOUNTER_CODE + '.goatcounter.com/count');
-        g.src = 'https://gc.zgo.at/count.js';
-        document.head.appendChild(g);
-      }
-    })();
-  </script>
-
-  <script>
     (function() {
       const cores = navigator.hardwareConcurrency || 4;
       const memory = navigator.deviceMemory || 4;
@@ -210,7 +187,6 @@
       100% { transform: translate(-50%, -60%) rotate(360deg); }
     }
 
-    /* ===== ЛАМПОЧКА: точка подвеса — центр цоколя ===== */
     .bulb {
       position: absolute; width: 9px; height: 13px; margin-left: -4.5px;
       pointer-events: auto; cursor: default;
@@ -431,7 +407,8 @@
       background: rgba(5, 15, 30, 0.78);
       backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
       text-align: center;
-      padding: calc(var(--header-h) + clamp(0.6rem, 1.5vw, 1rem)) clamp(0.6rem, 1.5vw, 1rem) clamp(0.6rem, 1.5vw, 1rem);
+      /* Кнопка «Играть» поднята чуть выше за счёт большего нижнего отступа */
+      padding: calc(var(--header-h) + clamp(0.6rem, 1.5vw, 1rem)) clamp(0.6rem, 1.5vw, 1rem) clamp(1.2rem, 3.5vh, 2.2rem);
       transition: opacity 0.3s; cursor: default;
     }
     .game-overlay.hidden { opacity: 0; pointer-events: none; }
@@ -504,15 +481,7 @@
       box-shadow: 0 0 32px rgba(255, 210, 100, 0.55); transform: translateY(-1px);
     }
     .game-btn:active { transform: translateY(0); }
-    .game-btn.shot {
-      border-color: rgba(140, 220, 255, 0.6);
-      background: linear-gradient(135deg, rgba(80, 180, 255, 0.25), rgba(60, 120, 255, 0.18));
-      color: #d9f1ff; box-shadow: 0 0 20px rgba(90, 180, 255, 0.35);
-    }
-    .game-btn.shot:hover {
-      background: linear-gradient(135deg, rgba(100, 200, 255, 0.4), rgba(80, 150, 255, 0.3));
-      box-shadow: 0 0 32px rgba(110, 200, 255, 0.6);
-    }
+
     .game-btn.share {
       border-color: rgba(120, 230, 160, 0.6);
       background: linear-gradient(135deg, rgba(80, 220, 140, 0.25), rgba(40, 170, 110, 0.18));
@@ -828,8 +797,7 @@
           <div class="game-overlay-score" id="overlayScore" style="display:none;"></div>
           <div class="game-overlay-buttons">
             <button class="game-btn" id="startBtn">Играть</button>
-            <button class="game-btn shot" id="shotBtn" style="display:none;">📷 Скриншот</button>
-            <button class="game-btn share" id="shareBtn" style="display:none;">🔗 Поделиться результатом</button>
+            <button class="game-btn share" id="shareBtn" style="display:none;">📷 Поделиться результатом</button>
           </div>
         </div>
       </div>
@@ -1158,7 +1126,6 @@
         const tiltX = window.__tilt ? window.__tilt.xNorm : 0;
         const maxSwingDeg = 28;
         for (const b of bulbs) {
-          // ИСПРАВЛЕНО: знак минус — лампочки качаются в сторону гравитации (как снежинки)
           const angle = -tiltX * b.weight * maxSwingDeg;
           b.el.style.transform = `rotate(${angle.toFixed(2)}deg) scale(${b.baseScale})`;
         }
@@ -1181,7 +1148,6 @@
       const overlaySub = document.getElementById('overlaySub');
       const overlayScore = document.getElementById('overlayScore');
       const startBtn = document.getElementById('startBtn');
-      const shotBtn = document.getElementById('shotBtn');
       const shareBtn = document.getElementById('shareBtn');
       const bonusIndicator = document.getElementById('bonusIndicator');
       const sessionIndicator = document.getElementById('sessionIndicator');
@@ -1212,7 +1178,6 @@
       let pseudoFullscreenActive = false;
       const keys = { left: false, right: false };
 
-      // === НАКЛОН: на тач-устройствах, но до конца игры ручной ввод имеет полный приоритет ===
       const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
       const tilt = { enabled: false, active: false, targetX: null, smoothing: 0.25 };
       let tiltPermissionAsked = false;
@@ -1242,7 +1207,6 @@
         }
       }
 
-      // Захват управления пальцем/мышью/клавишами — полностью отключает наклон до конца игры
       function takeManualControl() {
         tilt.active = false;
         tilt.targetX = null;
@@ -1410,10 +1374,9 @@
         if (it.el && it.el.parentNode) it.el.remove();
         const i = items.indexOf(it); if (i >= 0) items.splice(i, 1);
       }
-      function setOverlayButtons(vS, vSh, vShr) {
+      function setOverlayButtons(vS, vSh) {
         startBtn.style.display = vS ? '' : 'none';
-        shotBtn.style.display = vSh ? '' : 'none';
-        shareBtn.style.display = vShr ? '' : 'none';
+        shareBtn.style.display = vSh ? '' : 'none';
       }
       function clearAll() {
         items.forEach(it => { if (it.el) it.el.remove(); }); items = [];
@@ -1427,7 +1390,6 @@
         basket.style.width = basketW + 'px'; basket.style.height = basketH + 'px';
       }
 
-      // Управление пальцем/мышью — полностью забирает контроль у наклона
       function onMouseMove(e) {
         if (!running || paused) return;
         const rect = box.getBoundingClientRect();
@@ -1470,7 +1432,7 @@
         pauseBtn.disabled = true; pauseBtn.textContent = '⏸'; exitBtn.disabled = true;
         overlayTitle.textContent = 'Лови карточки с ответами!';
         overlaySub.style.display = 'block'; overlayScore.style.display = 'none';
-        startBtn.textContent = 'Играть'; setOverlayButtons(true, false, false);
+        startBtn.textContent = 'Играть'; setOverlayButtons(true, false);
         overlay.classList.remove('hidden'); box.classList.add('overlay-active');
         box.style.touchAction = 'auto';
         measure(); setBasketX(boxW / 2);
@@ -1488,7 +1450,7 @@
         overlayTitle.textContent = 'Игра окончена';
         overlaySub.style.display = 'none'; overlayScore.style.display = 'block';
         overlayScore.textContent = score; startBtn.textContent = 'Ещё раз';
-        setOverlayButtons(true, true, true);
+        setOverlayButtons(true, true);
         overlay.classList.remove('hidden'); box.classList.add('overlay-active');
         box.style.touchAction = 'auto';
       }
@@ -1503,12 +1465,11 @@
         overlayTitle.textContent = '⏳ Время вышло!';
         overlaySub.style.display = 'none'; overlayScore.style.display = 'block';
         overlayScore.textContent = score; startBtn.textContent = 'Ещё раз';
-        setOverlayButtons(true, true, true);
+        setOverlayButtons(true, true);
         overlay.classList.remove('hidden'); box.classList.add('overlay-active');
         box.style.touchAction = 'auto';
       }
       function startGame() {
-        // Каждый новый старт снова разрешает наклон (если устройство тач)
         tiltPermissionAsked = false;
         requestTiltPermission();
         enterFullscreen(box);
@@ -1524,7 +1485,7 @@
         tilt.targetX = null;
         setBasketX(boxW / 2);
         overlay.classList.add('hidden'); box.classList.remove('overlay-active');
-        setOverlayButtons(true, false, false);
+        setOverlayButtons(true, false);
         box.style.touchAction = 'none';
         attachBoxHandlers();
         pauseBtn.disabled = false; pauseBtn.textContent = '⏸'; exitBtn.disabled = false;
@@ -1539,7 +1500,7 @@
         if (paused) {
           pauseBtn.textContent = '▶'; overlayTitle.textContent = 'Пауза';
           overlaySub.style.display = 'none'; overlayScore.style.display = 'none';
-          setOverlayButtons(false, false, false);
+          setOverlayButtons(false, false);
           overlay.classList.remove('hidden'); box.classList.add('overlay-active');
           box.style.touchAction = 'auto';
           detachBoxHandlers();
@@ -1587,7 +1548,6 @@
         applyBasketSize();
         updateBonusIndicator(now);
 
-        // Наклон работает, пока пользователь не взял управление пальцем/мышью/клавишами
         if (tilt.enabled && tilt.active && window.__tilt) {
           const t = window.__tilt;
           updateGlobalScreenAngle();
@@ -1712,54 +1672,54 @@
         ctx.fillText('vk.ru/sinergi_f1  ·  vk.ru/roweb_help4u', W / 2, 450);
         return canvas;
       }
-      function copyToClipboard(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-        return new Promise((resolve, reject) => {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-            document.body.appendChild(ta); ta.select();
-            document.execCommand('copy'); document.body.removeChild(ta); resolve();
-          } catch (e) { reject(e); }
-        });
-      }
-      function buildShareText() {
-        return 'Вот мой результат: ' + score + ' очков в новогодней игре! 🎄\n' +
-               'Лови карточки с ответами вместе со мной:\n' + SHARE_URL + '\n' + SHARE_URL_2;
-      }
-      function takeScreenshot() {
+
+      // Новая логика: скриншот → копирование PNG в буфер + одновременно скачивание
+      function shareResult() {
         const canvas = buildResultCanvas();
+
+        // 1) Копируем изображение в буфер обмена (для вставки в VK по Ctrl+V)
+        let copied = false;
+        let copyPromise = Promise.resolve(false);
+
+        if (navigator.clipboard && window.ClipboardItem) {
+          copyPromise = new Promise((resolve) => {
+            canvas.toBlob(async (blob) => {
+              if (!blob) { resolve(false); return; }
+              try {
+                const item = new ClipboardItem({ 'image/png': blob });
+                await navigator.clipboard.write([item]);
+                copied = true;
+                resolve(true);
+              } catch (e) {
+                resolve(false);
+              }
+            }, 'image/png');
+          });
+        }
+
+        // 2) Одновременно запускаем скачивание файла (запасной вариант)
         const dataURL = canvas.toDataURL('image/png');
         const a = document.createElement('a');
         const date = new Date();
-        const stamp = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' +
-          String(date.getDate()).padStart(2, '0') + '_' + String(date.getHours()).padStart(2, '0') + '-' +
+        const stamp = date.getFullYear() + '-' +
+          String(date.getMonth() + 1).padStart(2, '0') + '-' +
+          String(date.getDate()).padStart(2, '0') + '_' +
+          String(date.getHours()).padStart(2, '0') + '-' +
           String(date.getMinutes()).padStart(2, '0');
         a.download = 'newyear-result_' + score + 'очков_' + stamp + '.png';
-        a.href = dataURL; a.click();
-        showToast('📷 Скриншот сохранён!');
+        a.href = dataURL;
+        a.click();
+
+        // 3) Сообщение о завершении копирования
+        copyPromise.then((ok) => {
+          if (ok) {
+            showToast('📋 Скриншот скопирован! Вставьте в VK (Ctrl+V). Файл также скачан.');
+          } else {
+            showToast('📷 Скриншот скачан. (Копирование в буфер недоступно в этом браузере)');
+          }
+        });
       }
-      function shareResult() {
-        const fullText = buildShareText();
-        if (navigator.share) {
-          const canvas = buildResultCanvas();
-          canvas.toBlob((blob) => {
-            if (blob && navigator.canShare) {
-              const file = new File([blob], 'newyear-result.png', { type: 'image/png' });
-              if (navigator.canShare({ files: [file] })) {
-                navigator.share({ files: [file], title: 'Вот мой результат', text: fullText }).catch(() => {});
-                return;
-              }
-            }
-            navigator.share({ title: 'Вот мой результат', text: fullText }).catch(() => {});
-          }, 'image/png');
-          return;
-        }
-        copyToClipboard(fullText).then(() => {
-          showToast('Текст «Вот мой результат» скопирован. Вставьте его в пост или сторис VK.');
-          window.open(SHARE_URL, '_blank', 'noopener');
-        }).catch(() => window.open(SHARE_URL, '_blank', 'noopener'));
-      }
+
       function isTypingTarget(el) {
         if (!el) return false;
         const tag = el.tagName;
@@ -1776,7 +1736,11 @@
         }
         if (e.key === ' ' || e.code === 'Space') { if (running) { e.preventDefault(); togglePause(); } return; }
         if (e.key === 'Enter') { if (!running || paused) { e.preventDefault(); if (!running) startGame(); else if (paused) togglePause(); } return; }
-        if (e.key === 'Escape') { if (running) { e.preventDefault(); resetToIdle(); } return; }
+        if (e.key === 'Escape') {
+          // ESC — полный выход из игры в исходное состояние (не пауза)
+          if (running || paused) { e.preventDefault(); resetToIdle(); }
+          return;
+        }
       });
       document.addEventListener('keyup', (e) => {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') keys.left = false;
@@ -1785,7 +1749,6 @@
       window.addEventListener('blur', () => { keys.left = false; keys.right = false; });
 
       startBtn.addEventListener('click', () => { if (paused) togglePause(); else startGame(); });
-      shotBtn.addEventListener('click', takeScreenshot);
       shareBtn.addEventListener('click', shareResult);
       pauseBtn.addEventListener('click', togglePause);
       exitBtn.addEventListener('click', resetToIdle);
@@ -1840,7 +1803,6 @@
       flake.addEventListener('touchstart', (e) => { e.stopPropagation(); playJingle(); }, { passive: true });
     })();
 
-    // === Глобальный наклон только для тач-устройств ===
     const isTouchDeviceGlobal = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (isTouchDeviceGlobal &&
         typeof window.DeviceOrientationEvent !== 'undefined' &&
@@ -1848,7 +1810,8 @@
       initGlobalTilt();
     }
   </script>
-    <!-- Cloudflare Web Analytics -->
+
+  <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js'
           data-cf-beacon='{"token": "f0f1aea48cc54a5bb066e3256fc8a67f"}'></script>
   <!-- End Cloudflare Web Analytics -->
