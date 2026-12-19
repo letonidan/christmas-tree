@@ -4,17 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Новогодняя гирлянда · счётчик · календарь · игра</title>
-
   <script>
     (function() {
       const cores = navigator.hardwareConcurrency || 4;
       const memory = navigator.deviceMemory || 4;
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-      const isWeak = (cores <= 2) || (memory <= 2) || (isMobile && cores <= 4);
-      if (isWeak) document.documentElement.classList.add('lite');
+      if (cores <= 2 || memory <= 2 || (isMobile && cores <= 4)) {
+        document.documentElement.classList.add('lite');
+      }
     })();
   </script>
-
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -22,16 +21,29 @@
       --pad-page: clamp(0.5rem, 2vw, 1.5rem);
       --header-h: clamp(38px, 6vh, 56px);
     }
-    html { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: auto; }
+
+    /* Прокрутка только у html, чтобы не было двух вертикальных ползунков */
+    html {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: auto;
+    }
     html, body { min-height: 100%; width: 100%; }
+
     body {
-      min-height: 100vh; min-height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
       background: radial-gradient(circle at 30% 20%, #0a1a28, #02060a);
-      display: flex; align-items: center; justify-content: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-      overflow-x: hidden; overflow-y: auto;
+      overflow-x: hidden;
+      overflow-y: visible; /* важно: у body нет собственного скролла */
       perspective: 1200px;
     }
+
     .layout {
       position: relative; z-index: 5;
       display: grid;
@@ -41,6 +53,32 @@
       width: 100%; max-width: 1500px;
       padding: var(--pad-page);
     }
+
+    /* ---------- Верхняя плашка со ссылками на группы ---------- */
+    .top-links {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 14px;
+      background: rgba(10, 25, 45, 0.55);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(150, 200, 255, 0.2);
+      box-shadow: 0 0 24px rgba(100, 160, 255, 0.15);
+      text-align: center;
+    }
+    .top-links-title {
+      color: rgba(220, 235, 255, 0.92);
+      font-size: clamp(0.55rem, 0.8vw, 0.7rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1.35;
+      text-shadow: 0 0 12px rgba(140, 200, 255, 0.5);
+    }
+    .top-links-row {
+      display: flex; gap: clamp(0.5rem, 1.4vw, 1.4rem);
+      flex-wrap: wrap; justify-content: center;
+    }
+
     .left-panel { display: flex; flex-direction: column; align-items: stretch; gap: clamp(0.5rem, 1.2vw, 1rem); min-width: 0; }
     .countdown {
       position: relative; display: flex; flex-direction: column; align-items: center;
@@ -322,7 +360,6 @@
       animation: chipPulse 1s ease-in-out infinite alternate; white-space: nowrap;
     }
     @keyframes chipPulse { 0% { box-shadow: 0 0 10px rgba(120, 180, 255, 0.3); } 100% { box-shadow: 0 0 22px rgba(140, 200, 255, 0.7); } }
-    .bonus-chip .chip-icon { font-size: 0.9em; }
 
     .session-indicator {
       position: absolute; top: calc(var(--header-h) + 4px); right: 12px; z-index: 7;
@@ -338,7 +375,6 @@
     @keyframes sessionPulse { 0% { box-shadow: 0 0 10px rgba(160, 120, 255, 0.5); } 100% { box-shadow: 0 0 24px rgba(140, 100, 255, 0.95); } }
 
     .blackout-overlay { position: absolute; inset: 0; z-index: 11; background: transparent; pointer-events: none; }
-    .blackout-overlay.active { background: transparent; }
 
     .basket {
       position: absolute; bottom: 8px; width: 52px; height: 40px;
@@ -407,7 +443,6 @@
       background: rgba(5, 15, 30, 0.78);
       backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
       text-align: center;
-      /* Кнопка «Играть» поднята чуть выше за счёт большего нижнего отступа */
       padding: calc(var(--header-h) + clamp(0.6rem, 1.5vw, 1rem)) clamp(0.6rem, 1.5vw, 1rem) clamp(1.2rem, 3.5vh, 2.2rem);
       transition: opacity 0.3s; cursor: default;
     }
@@ -591,7 +626,7 @@
       .game-box { height: min(48vh, 420px); }
     }
     @media (max-width: 900px) and (min-width: 601px) and (orientation: landscape) {
-      body { align-items: center; overflow-y: auto; }
+      body { align-items: center; }
       .layout { grid-template-columns: minmax(180px, 1fr) auto minmax(200px, 1fr); gap: 0.6rem; padding: 0.4rem; }
       .garland-wrapper { width: min(34vh, 32vw); height: min(34vh, 32vw); }
       .game-box { height: min(46vh, 360px); min-height: 200px; }
@@ -600,13 +635,14 @@
       .logo-badge { width: 18px; height: 18px; font-size: 0.5rem; }
     }
     @media (max-width: 700px) {
-      html, body { overflow-y: auto; overflow-x: hidden; }
-      body { align-items: flex-start; justify-content: flex-start; min-height: 100dvh; }
+      html { overflow-y: auto; overflow-x: hidden; }
+      body { overflow: visible; align-items: flex-start; justify-content: flex-start; min-height: 100dvh; }
       .layout {
         display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
         gap: 0.7rem; padding: 0.6rem 0.6rem 4.5rem;
         max-width: 100%; max-height: none;
       }
+      .top-links { order: 0; width: 100%; }
       .left-panel { order: 1; width: 100%; }
       .countdown { padding: 0.55rem 0.8rem; }
       .countdown-grid { gap: 0.25rem; }
@@ -665,9 +701,10 @@
       .math-card { font-size: 0.72rem; padding: 0.25rem 0.45rem; }
     }
     @media (max-height: 500px) and (orientation: landscape) {
-      html, body { overflow: hidden; }
-      body { align-items: center; justify-content: center; }
+      html { overflow: hidden; }
+      body { overflow: hidden; align-items: center; justify-content: center; }
       .layout { flex-direction: row; align-items: center; gap: 0.5rem; padding: 0.3rem; max-height: 100dvh; }
+      .top-links { display: none; }
       .left-panel { width: min(30vw, 220px); order: 1; }
       .countdown { padding: 0.4rem 0.6rem; }
       .countdown-title { font-size: 0.45rem; margin-bottom: 0.2rem; }
@@ -712,6 +749,20 @@
   <div class="snow-layer" id="snowLayer"></div>
 
   <div class="layout">
+    <div class="top-links">
+      <div class="top-links-title">
+        Помощь в учебе студентам RoWEB, СИНЕРГИЯ, АУП, ИДК и других ВУЗов- и колледжей- партнеров
+      </div>
+      <div class="top-links-row">
+        <a class="logo-link" href="https://vk.ru/sinergi_f1" target="_blank" rel="noopener noreferrer">
+          <span class="logo-badge">VK</span> vk.ru/sinergi_f1
+        </a>
+        <a class="logo-link" href="https://vk.ru/roweb_help4u" target="_blank" rel="noopener noreferrer">
+          <span class="logo-badge">VK</span> vk.ru/roweb_help4u
+        </a>
+      </div>
+    </div>
+
     <div class="left-panel">
       <div class="countdown" id="countdown">
         <div class="countdown-title" id="countdownTitle">До Нового Года осталось</div>
@@ -802,16 +853,14 @@
         </div>
       </div>
     </div>
-
-    <div class="logos">
-      <a class="logo-link" href="https://vk.ru/sinergi_f1" target="_blank" rel="noopener noreferrer"><span class="logo-badge">VK</span> vk.ru/sinergi_f1</a>
-      <a class="logo-link" href="https://vk.ru/roweb_help4u" target="_blank" rel="noopener noreferrer"><span class="logo-badge">VK</span> vk.ru/roweb_help4u</a>
-    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
+    /* ============================================================
+       ОБЩИЕ ХЕЛПЕРЫ
+       ============================================================ */
     const toastEl = document.getElementById('toast');
     let toastTimer = null;
     function showToast(msg) {
@@ -823,20 +872,27 @@
 
     let audioCtx = null;
     function getAudioCtx() {
-      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
       return audioCtx;
     }
     function playTone(freq, duration, type, gainValue) {
       const ctx = getAudioCtx(); if (!ctx) return;
       if (ctx.state === 'suspended') ctx.resume();
-      const osc = ctx.createOscillator(); const gain = ctx.createGain();
-      osc.type = type || 'sine'; osc.frequency.value = freq;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
       gain.gain.value = gainValue == null ? 0.08 : gainValue;
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
       const now = ctx.currentTime;
       gain.gain.setValueAtTime(gain.gain.value, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.start(now); osc.stop(now + duration);
+      osc.start(now);
+      osc.stop(now + duration);
     }
     function soundCorrect() { playTone(880, 0.12, 'sine', 0.09); setTimeout(() => playTone(1320, 0.16, 'sine', 0.08), 90); }
     function soundWrong() { playTone(220, 0.18, 'square', 0.07); setTimeout(() => playTone(160, 0.22, 'square', 0.06), 110); }
@@ -845,57 +901,54 @@
     function soundGameOver() { playTone(330, 0.2, 'triangle', 0.08); setTimeout(() => playTone(262, 0.2, 'triangle', 0.08), 160); setTimeout(() => playTone(196, 0.3, 'triangle', 0.08), 320); }
     function soundBlackout() { playTone(110, 0.6, 'sawtooth', 0.08); setTimeout(() => playTone(98, 0.6, 'sawtooth', 0.08), 200); setTimeout(() => playTone(82, 0.8, 'sawtooth', 0.09), 400); setTimeout(() => playTone(65, 1.0, 'sawtooth', 0.1), 700); }
 
-    window.__tilt = {
+    /* ============================================================
+       ГЛОБАЛЬНЫЙ НАКЛОН
+       ============================================================ */
+    const tiltState = {
       enabled: false, beta: 0, gamma: 0, angle: 0,
-      xNorm: 0, rawXNorm: 0, targetXNorm: 0,
-      maxAngle: 25, deadzone: 2, smoothing: 0.12
+      xNorm: 0, rawXNorm: 0, maxAngle: 25, deadzone: 2, smoothing: 0.12
     };
-
     function updateGlobalScreenAngle() {
-      const t = window.__tilt;
-      if (screen.orientation && typeof screen.orientation.angle === 'number') t.angle = screen.orientation.angle;
-      else if (typeof window.orientation === 'number') t.angle = window.orientation;
-      else t.angle = 0;
+      if (screen.orientation && typeof screen.orientation.angle === 'number') tiltState.angle = screen.orientation.angle;
+      else if (typeof window.orientation === 'number') tiltState.angle = window.orientation;
+      else tiltState.angle = 0;
     }
-
     function computeTiltXNorm() {
-      const t = window.__tilt;
       let xTilt = 0;
-      const a = ((t.angle % 360) + 360) % 360;
-      if (a === 0) xTilt = t.gamma;
-      else if (a === 90) xTilt = t.beta;
-      else if (a === 180) xTilt = -t.gamma;
-      else if (a === 270) xTilt = -t.beta;
-      else { const rad = a * Math.PI / 180; xTilt = t.gamma * Math.cos(rad) + t.beta * Math.sin(rad); }
-      if (Math.abs(xTilt) < t.deadzone) xTilt = 0;
-      let norm = xTilt / t.maxAngle;
-      return Math.max(-1, Math.min(1, norm));
+      const a = ((tiltState.angle % 360) + 360) % 360;
+      if (a === 0) xTilt = tiltState.gamma;
+      else if (a === 90) xTilt = tiltState.beta;
+      else if (a === 180) xTilt = -tiltState.gamma;
+      else if (a === 270) xTilt = -tiltState.beta;
+      else {
+        const rad = a * Math.PI / 180;
+        xTilt = tiltState.gamma * Math.cos(rad) + tiltState.beta * Math.sin(rad);
+      }
+      if (Math.abs(xTilt) < tiltState.deadzone) xTilt = 0;
+      return Math.max(-1, Math.min(1, xTilt / tiltState.maxAngle));
     }
-
     function initGlobalTilt() {
-      const t = window.__tilt;
-      if (t.enabled) return;
-      t.enabled = true;
+      if (tiltState.enabled) return;
+      tiltState.enabled = true;
       updateGlobalScreenAngle();
       window.addEventListener('deviceorientation', (e) => {
         if (typeof e.gamma !== 'number' || typeof e.beta !== 'number') return;
-        t.beta = e.beta; t.gamma = e.gamma;
+        tiltState.beta = e.beta; tiltState.gamma = e.gamma;
       }, true);
       window.addEventListener('resize', updateGlobalScreenAngle);
       window.addEventListener('orientationchange', updateGlobalScreenAngle);
     }
-
     (function globalTiltLoop() {
-      const t = window.__tilt;
       updateGlobalScreenAngle();
-      const target = computeTiltXNorm();
-      t.rawXNorm = target;
-      t.xNorm += (target - t.xNorm) * t.smoothing;
+      tiltState.rawXNorm = computeTiltXNorm();
+      tiltState.xNorm += (tiltState.rawXNorm - tiltState.xNorm) * tiltState.smoothing;
       requestAnimationFrame(globalTiltLoop);
     })();
 
+    /* ============================================================
+       1. СЧЁТЧИК
+       ============================================================ */
     let onDaysUpdate = null;
-
     (function countdown() {
       const daysEl = document.getElementById('days');
       const hoursEl = document.getElementById('hours');
@@ -904,9 +957,13 @@
       const titleEl = document.getElementById('countdownTitle');
       const boxEl = document.getElementById('countdown');
 
-      function getNextNewYear() { const now = new Date(); return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0); }
+      function getNextNewYear() {
+        const now = new Date();
+        return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+      }
       let target = getNextNewYear();
-      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+      const pad = (n) => n < 10 ? '0' + n : '' + n;
+
       function update() {
         const now = new Date();
         let diff = target - now;
@@ -929,13 +986,19 @@
         const hours = Math.floor((totalSeconds % 86400) / 3600);
         const minutes = Math.floor((totalSeconds % 3600) / 60);
         const seconds = totalSeconds % 60;
-        daysEl.textContent = days; hoursEl.textContent = pad(hours);
-        minutesEl.textContent = pad(minutes); secondsEl.textContent = pad(seconds);
+        daysEl.textContent = days;
+        hoursEl.textContent = pad(hours);
+        minutesEl.textContent = pad(minutes);
+        secondsEl.textContent = pad(seconds);
         if (onDaysUpdate) onDaysUpdate(days);
       }
-      update(); setInterval(update, 1000);
+      update();
+      setInterval(update, 1000);
     })();
 
+    /* ============================================================
+       2. КАЛЕНДАРЬ
+       ============================================================ */
     (function calendar() {
       const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
       const monthEl = document.getElementById('calendarMonth');
@@ -950,7 +1013,7 @@
         monthEl.textContent = monthNames[viewMonth] + ' ' + viewYear;
         daysEl.innerHTML = '';
         const firstDay = new Date(viewYear, viewMonth, 1);
-        let startWeekday = (firstDay.getDay() + 6) % 7;
+        const startWeekday = (firstDay.getDay() + 6) % 7;
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
         for (let i = 0; i < startWeekday; i++) {
           const empty = document.createElement('div');
@@ -959,7 +1022,8 @@
         }
         for (let d = 1; d <= daysInMonth; d++) {
           const cell = document.createElement('div');
-          cell.className = 'calendar-day'; cell.textContent = d;
+          cell.className = 'calendar-day';
+          cell.textContent = d;
           const weekday = (startWeekday + d - 1) % 7;
           if (weekday === 5 || weekday === 6) cell.classList.add('weekend');
           if (viewYear === today.getFullYear() && viewMonth === today.getMonth() && d === today.getDate()) cell.classList.add('today');
@@ -972,6 +1036,9 @@
       render();
     })();
 
+    /* ============================================================
+       3. СНЕЖИНКИ
+       ============================================================ */
     (function snow() {
       const snowLayer = document.getElementById('snowLayer');
       const snowChars = ['❄', '❅', '❆', '✻', '✼', '❉', '⁕'];
@@ -990,27 +1057,31 @@
         const opacity = 0.4 + Math.random() * 0.6;
         const swayPhase = Math.random() * Math.PI * 2;
         const swayAmp = 10 + Math.random() * 20;
-        el.style.fontSize = size + 'px'; el.style.opacity = opacity;
-        el.style.left = x + 'px'; el.style.top = y + 'px';
+        el.style.fontSize = size + 'px';
+        el.style.opacity = opacity;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
         el.style.transform = 'translate3d(0,0,0) rotate(0deg)';
         snowLayer.appendChild(el);
-        flakes.push({ el, x, y, vy, vx0, swayPhase, swayAmp, size, rot: Math.random() * 360, rotSpeed: 20 + Math.random() * 40 });
+        flakes.push({ el, x, y, vy, vx0, swayPhase, swayAmp, rot: Math.random() * 360, rotSpeed: 20 + Math.random() * 40 });
       }
       let last = performance.now();
       function tick(now) {
-        const dt = Math.min((now - last) / 1000, 0.05); last = now;
-        const tiltX = window.__tilt ? window.__tilt.xNorm : 0;
-        const tiltVx = tiltX * 220;
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        const tiltVx = tiltState.xNorm * 220;
         const w = window.innerWidth, h = window.innerHeight;
         for (const f of flakes) {
           f.swayPhase += dt * 1.2;
-          const swayVx = Math.cos(f.swayPhase) * f.swayAmp;
-          const vx = f.vx0 + tiltVx + swayVx;
-          f.x += vx * dt; f.y += f.vy * dt; f.rot += f.rotSpeed * dt;
+          const vx = f.vx0 + tiltVx + Math.cos(f.swayPhase) * f.swayAmp;
+          f.x += vx * dt;
+          f.y += f.vy * dt;
+          f.rot += f.rotSpeed * dt;
           if (f.y > h + 30) { f.y = -30; f.x = Math.random() * w; }
           if (f.x < -30) f.x = w + 20;
           if (f.x > w + 30) f.x = -20;
-          f.el.style.left = f.x + 'px'; f.el.style.top = f.y + 'px';
+          f.el.style.left = f.x + 'px';
+          f.el.style.top = f.y + 'px';
           f.el.style.transform = 'rotate(' + f.rot.toFixed(1) + 'deg)';
         }
         requestAnimationFrame(tick);
@@ -1018,6 +1089,9 @@
       requestAnimationFrame(tick);
     })();
 
+    /* ============================================================
+       4. ГИРЛЯНДА
+       ============================================================ */
     (function garland() {
       const START_Y = 920, END_Y = 60, CENTER_X = 500, MAX_AMPLITUDE = 340, WAVES = 7, STEPS = 240;
       const points = [];
@@ -1038,42 +1112,56 @@
       const svgNS = "http://www.w3.org/2000/svg";
       const tempSvg = document.createElementNS(svgNS, "svg");
       tempSvg.setAttribute("viewBox", "0 0 1000 1000");
-      tempSvg.style.position = "absolute"; tempSvg.style.width = "0"; tempSvg.style.height = "0"; tempSvg.style.visibility = "hidden";
+      tempSvg.style.position = "absolute";
+      tempSvg.style.width = "0";
+      tempSvg.style.height = "0";
+      tempSvg.style.visibility = "hidden";
       document.body.appendChild(tempSvg);
       const tempPath = document.createElementNS(svgNS, "path");
-      tempPath.setAttribute("d", pathData); tempPath.setAttribute("fill", "none");
+      tempPath.setAttribute("d", pathData);
+      tempPath.setAttribute("fill", "none");
       tempSvg.appendChild(tempPath);
       const pathLength = tempPath.getTotalLength();
       const colors = ['#ff4d4d','#ffaa00','#ffee33','#66ff66','#33ccff','#aa66ff','#ff66cc','#ffaa66','#99ff99','#66ccff'];
       const bulbsLayer = document.getElementById('bulbsLayer');
       const MIN_Y = END_Y, MAX_Y = START_Y;
+      let bulbs = [];
 
       function getScale(y, phase) {
         const yNorm = (y - MIN_Y) / (MAX_Y - MIN_Y);
-        let scaleByHeight = 0.45 + 0.65 * yNorm;
+        const scaleByHeight = 0.45 + 0.65 * yNorm;
         const depthFactor = 0.92 + 0.08 * (-phase);
-        let scale = scaleByHeight * depthFactor;
-        return Math.max(0.4, Math.min(1.15, scale));
+        return Math.max(0.4, Math.min(1.15, scaleByHeight * depthFactor));
       }
       function createBulb(color, delay, duration, xPercent, yPercent, scale) {
         const bulb = document.createElement('div');
-        bulb.className = 'bulb'; bulb.style.color = color;
-        bulb.style.animationDelay = delay + 's'; bulb.style.animationDuration = duration + 's';
-        bulb.style.left = xPercent + '%'; bulb.style.top = yPercent + '%';
+        bulb.className = 'bulb';
+        bulb.style.color = color;
+        bulb.style.animationDelay = delay + 's';
+        bulb.style.animationDuration = duration + 's';
+        bulb.style.left = xPercent + '%';
+        bulb.style.top = yPercent + '%';
         bulb.style.transform = `scale(${scale})`;
         bulb.innerHTML = '<div class="base"></div><div class="glass"></div><div class="filament"></div>';
         return bulb;
       }
-      let bulbs = [];
+      function highlightBulbByDays(days) {
+        bulbs.forEach(b => b.el.classList.remove('highlight'));
+        if (!bulbs.length || days <= 0) return;
+        const sorted = bulbs.slice().sort((a, b) => parseFloat(a.el.style.top) - parseFloat(b.el.style.top));
+        const idx = Math.min(days - 1, sorted.length - 1);
+        if (sorted[idx]) sorted[idx].el.classList.add('highlight');
+      }
       function positionBulbs() {
-        bulbsLayer.innerHTML = ''; bulbs = [];
-        const SAMPLES = 2000; const samples = [];
+        bulbsLayer.innerHTML = '';
+        bulbs = [];
+        const SAMPLES = 2000;
+        const samples = [];
         for (let i = 0; i <= SAMPLES; i++) {
-          const t = i / SAMPLES; const dist = t * pathLength;
-          const point = tempPath.getPointAtLength(dist);
+          const t = i / SAMPLES;
+          const point = tempPath.getPointAtLength(t * pathLength);
           const phase = Math.sin(2 * Math.PI * WAVES * t);
-          const scale = getScale(point.y, phase);
-          samples.push({ dist, scale });
+          samples.push({ dist: t * pathLength, scale: getScale(point.y, phase) });
         }
         const costs = [0];
         for (let i = 1; i <= SAMPLES; i++) {
@@ -1093,49 +1181,44 @@
           else {
             const c0 = costs[sampleIdx - 1], c1 = costs[sampleIdx];
             const d0 = samples[sampleIdx - 1].dist, d1 = samples[sampleIdx].dist;
-            const ratio = (currentCost - c0) / (c1 - c0);
-            exactDist = d0 + (d1 - d0) * ratio;
+            exactDist = d0 + (d1 - d0) * ((currentCost - c0) / (c1 - c0));
           }
           const t = exactDist / pathLength;
           const point = tempPath.getPointAtLength(exactDist);
           const phase = Math.sin(2 * Math.PI * WAVES * t);
           const scale = getScale(point.y, phase);
-          const leftPercent = (point.x / 1000) * 100, topPercent = (point.y / 1000) * 100;
-          const color = colors[bulbIndex % colors.length];
-          const delay = (bulbIndex * 0.085) % 2.2;
-          const duration = 1.3 + (bulbIndex % 8) * 0.2;
-          const bulb = createBulb(color, delay, duration, leftPercent, topPercent, scale);
+          const bulb = createBulb(
+            colors[bulbIndex % colors.length],
+            (bulbIndex * 0.085) % 2.2,
+            1.3 + (bulbIndex % 8) * 0.2,
+            (point.x / 1000) * 100,
+            (point.y / 1000) * 100,
+            scale
+          );
           bulbsLayer.appendChild(bulb);
           const yNorm = (point.y - MIN_Y) / (MAX_Y - MIN_Y);
-          const weight = 0.35 + 0.65 * yNorm;
-          bulbs.push({ el: bulb, baseScale: scale, weight });
-          bulbIndex++; currentCost += costStep;
+          bulbs.push({ el: bulb, baseScale: scale, weight: 0.35 + 0.65 * yNorm });
+          bulbIndex++;
+          currentCost += costStep;
         }
-        const daysEl = document.getElementById('days');
-        const currentDays = parseInt(daysEl.textContent, 10);
-        highlightBulbByDays(isNaN(currentDays) ? 0 : currentDays);
-      }
-      function highlightBulbByDays(days) {
-        bulbs.forEach(b => b.el.classList.remove('highlight'));
-        if (!bulbs.length || days <= 0) return;
-        const sorted = bulbs.slice().sort((a, b) => parseFloat(a.el.style.top) - parseFloat(b.el.style.top));
-        let idx = Math.min(days - 1, sorted.length - 1);
-        if (sorted[idx]) sorted[idx].el.classList.add('highlight');
+        const days = parseInt(document.getElementById('days').textContent, 10);
+        highlightBulbByDays(isNaN(days) ? 0 : days);
       }
       (function bulbSwingLoop() {
-        const tiltX = window.__tilt ? window.__tilt.xNorm : 0;
-        const maxSwingDeg = 28;
+        const tiltX = tiltState.xNorm;
         for (const b of bulbs) {
-          const angle = -tiltX * b.weight * maxSwingDeg;
-          b.el.style.transform = `rotate(${angle.toFixed(2)}deg) scale(${b.baseScale})`;
+          b.el.style.transform = `rotate(${(-tiltX * b.weight * 28).toFixed(2)}deg) scale(${b.baseScale})`;
         }
         requestAnimationFrame(bulbSwingLoop);
       })();
-      onDaysUpdate = function(days) { highlightBulbByDays(days); };
+      onDaysUpdate = highlightBulbByDays;
       window.addEventListener('load', positionBulbs);
       window.addEventListener('resize', positionBulbs);
     })();
 
+    /* ============================================================
+       5. ИГРА
+       ============================================================ */
     (function game() {
       const box = document.getElementById('gameBox');
       const basket = document.getElementById('basket');
@@ -1163,11 +1246,9 @@
       const GAME_DURATION = 300000, BLACKOUT_AT = GAME_DURATION - 40000, BLACKOUT_DURATION = 40000, BLACKOUT_SPAWN = 90;
       const BLACKOUT_BURST = document.documentElement.classList.contains('lite') ? 2 : 5;
       const KEY_SPEED = 520;
-      const SHARE_URL = 'https://vk.ru/sinergi_f1';
-      const SHARE_URL_2 = 'https://vk.ru/roweb_help4u';
 
       let running = false, paused = false, score = 0, lives = 3, best = 0;
-      try { best = parseInt(localStorage.getItem('gradesGameBest') || '0', 10); } catch (e) { best = 0; }
+      try { best = parseInt(localStorage.getItem('gradesGameBest') || '0', 10) || 0; } catch (e) { best = 0; }
 
       let basketX = 0, basketW = BASE_BASKET_W, basketH = BASE_BASKET_H;
       let boxW = 0, boxH = 0;
@@ -1179,19 +1260,13 @@
       const keys = { left: false, right: false };
 
       const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-      const tilt = { enabled: false, active: false, targetX: null, smoothing: 0.25 };
+      const tilt = { enabled: false, active: false, smoothing: 0.25 };
       let tiltPermissionAsked = false;
 
       async function requestTiltPermission() {
         if (tiltPermissionAsked) return;
         tiltPermissionAsked = true;
-
-        if (!isTouchDevice) {
-          tilt.enabled = false;
-          tilt.active = false;
-          return;
-        }
-
+        if (!isTouchDevice) { tilt.enabled = false; tilt.active = false; return; }
         if (typeof window.DeviceOrientationEvent === 'undefined') {
           showToast('📱 Наклон недоступен на этом устройстве');
           return;
@@ -1206,33 +1281,32 @@
           initGlobalTilt(); tilt.enabled = true; tilt.active = true;
         }
       }
-
-      function takeManualControl() {
-        tilt.active = false;
-        tilt.targetX = null;
-      }
+      function takeManualControl() { tilt.active = false; }
 
       bestEl.textContent = best;
 
+      /* -------- Полный экран -------- */
       function isFullscreenApiAvailable() {
-        const el = box;
-        return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (el.requestFullscreen || el.webkitRequestFullscreen));
+        return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+          (box.requestFullscreen || box.webkitRequestFullscreen));
       }
       function enterPseudoFullscreen() {
-        pseudoFullscreenActive = true; document.body.classList.add('pseudo-fullscreen-body');
+        pseudoFullscreenActive = true;
+        document.body.classList.add('pseudo-fullscreen-body');
         requestAnimationFrame(() => { measure(); setBasketX(boxW / 2); });
       }
       function exitPseudoFullscreen() {
         if (!pseudoFullscreenActive) return;
-        pseudoFullscreenActive = false; document.body.classList.remove('pseudo-fullscreen-body');
+        pseudoFullscreenActive = false;
+        document.body.classList.remove('pseudo-fullscreen-body');
         requestAnimationFrame(() => { measure(); setBasketX(boxW / 2); });
       }
-      function enterFullscreen(el) {
+      function enterFullscreen() {
         if (isFullscreenApiAvailable()) {
           try {
-            const req = el.requestFullscreen || el.webkitRequestFullscreen;
-            const res = req.call(el);
-            if (res && res.then) { res.catch(() => enterPseudoFullscreen()); }
+            const req = box.requestFullscreen || box.webkitRequestFullscreen;
+            const res = req.call(box);
+            if (res && res.then) res.catch(() => enterPseudoFullscreen());
             return;
           } catch (e) {}
         }
@@ -1253,53 +1327,59 @@
         if (!document.webkitFullscreenElement && running && !paused && !pseudoFullscreenActive) togglePause();
       });
 
+      /* -------- Типы предметов -------- */
       const GRADES = [
         { kind: 'grade', grade: 5, points: 15, weight: 22, cls: 'g5' },
         { kind: 'grade', grade: 4, points: 10, weight: 28, cls: 'g4' },
-        { kind: 'grade', grade: 3, points: 5,  weight: 22, cls: 'g3' },
+        { kind: 'grade', grade: 3, points: 5, weight: 22, cls: 'g3' },
         { kind: 'grade', grade: 2, points: -1, weight: 14, cls: 'g2' }
       ];
       const BONUSES = [
-        { kind: 'bonus', bonus: 'scale',  weight: 4, emoji: '📦', cls: 'b-scale' },
-        { kind: 'bonus', bonus: 'life',   weight: 3, emoji: '❤',  cls: 'b-life'  },
-        { kind: 'bonus', bonus: 'slow',   weight: 3, emoji: '⏳', cls: 'b-slow'  },
-        { kind: 'bonus', bonus: 'magnet', weight: 3, emoji: '🧲', cls: 'b-magnet'}
+        { kind: 'bonus', bonus: 'scale', weight: 4, emoji: '📦', cls: 'b-scale' },
+        { kind: 'bonus', bonus: 'life', weight: 3, emoji: '❤', cls: 'b-life' },
+        { kind: 'bonus', bonus: 'slow', weight: 3, emoji: '⏳', cls: 'b-slow' },
+        { kind: 'bonus', bonus: 'magnet', weight: 3, emoji: '🧲', cls: 'b-magnet' }
       ];
-
       function pickType() {
         const all = GRADES.concat(BONUSES);
-        const total = all.reduce((s, t) => s + t.weight, 0);
+        let total = 0;
+        for (const t of all) total += t.weight;
         let r = Math.random() * total;
-        for (const t of all) { if (r < t.weight) return t; r -= t.weight; }
+        for (const t of all) {
+          if (r < t.weight) return t;
+          r -= t.weight;
+        }
         return GRADES[1];
       }
       function currentFallSpeed(now) {
         const elapsed = (now - gameStartTime) / 1000;
-        const scoreFactor = Math.min(score / 150, 3);
-        const timeFactor = Math.min(elapsed / 60, 3);
-        return Math.min(SPEED_MAX, SPEED_BASE + scoreFactor * 40 + timeFactor * 30);
+        return Math.min(SPEED_MAX, SPEED_BASE + Math.min(score / 150, 3) * 40 + Math.min(elapsed / 60, 3) * 30);
       }
       function makeMathCard() {
-        const kinds = ['plus','minus','mul','div','sqrt','sin','cos','tg','percent'];
+        const kinds = ['plus', 'minus', 'mul', 'div', 'sqrt', 'sin', 'cos', 'tg', 'percent'];
         const kind = kinds[Math.floor(Math.random() * kinds.length)];
         let text = '', correct = 0;
-        if (kind === 'plus') { const a = 2 + Math.floor(Math.random()*18), b = 2 + Math.floor(Math.random()*18); correct = a+b; text = a+' + '+b+' = '; }
-        else if (kind === 'minus') { const a = 5 + Math.floor(Math.random()*20), b = 1 + Math.floor(Math.random()*(a-1)); correct = a-b; text = a+' − '+b+' = '; }
-        else if (kind === 'mul') { const a = 2 + Math.floor(Math.random()*8), b = 2 + Math.floor(Math.random()*8); correct = a*b; text = a+' × '+b+' = '; }
-        else if (kind === 'div') { const b = 2 + Math.floor(Math.random()*8), q = 2 + Math.floor(Math.random()*8), a = b*q; correct = q; text = a+' ÷ '+b+' = '; }
-        else if (kind === 'sqrt') { const n = 2 + Math.floor(Math.random()*11); correct = n; text = '√'+(n*n)+' = '; }
-        else if (kind === 'sin') { const angles = [0,30,45,60,90]; const deg = angles[Math.floor(Math.random()*angles.length)]; correct = Math.round(Math.sin(deg*Math.PI/180)*100)/100; text = 'sin('+deg+'°) = '; }
-        else if (kind === 'cos') { const angles = [0,30,45,60,90]; const deg = angles[Math.floor(Math.random()*angles.length)]; correct = Math.round(Math.cos(deg*Math.PI/180)*100)/100; text = 'cos('+deg+'°) = '; }
-        else if (kind === 'tg') { const angles = [0,30,45,60]; const deg = angles[Math.floor(Math.random()*angles.length)]; correct = Math.round(Math.tan(deg*Math.PI/180)*100)/100; text = 'tg('+deg+'°) = '; }
-        else { const p = [10,20,25,50][Math.floor(Math.random()*4)], n = [20,40,50,80,100][Math.floor(Math.random()*5)]; correct = Math.round(n*p/100); text = p+'% от '+n+' = '; }
+        if (kind === 'plus') { const a = 2 + Math.floor(Math.random() * 18), b = 2 + Math.floor(Math.random() * 18); correct = a + b; text = a + ' + ' + b + ' = '; }
+        else if (kind === 'minus') { const a = 5 + Math.floor(Math.random() * 20), b = 1 + Math.floor(Math.random() * (a - 1)); correct = a - b; text = a + ' − ' + b + ' = '; }
+        else if (kind === 'mul') { const a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8); correct = a * b; text = a + ' × ' + b + ' = '; }
+        else if (kind === 'div') { const b = 2 + Math.floor(Math.random() * 8), q = 2 + Math.floor(Math.random() * 8), a = b * q; correct = q; text = a + ' ÷ ' + b + ' = '; }
+        else if (kind === 'sqrt') { const n = 2 + Math.floor(Math.random() * 11); correct = n; text = '√' + (n * n) + ' = '; }
+        else if (kind === 'sin') { const angles = [0, 30, 45, 60, 90]; const deg = angles[Math.floor(Math.random() * angles.length)]; correct = Math.round(Math.sin(deg * Math.PI / 180) * 100) / 100; text = 'sin(' + deg + '°) = '; }
+        else if (kind === 'cos') { const angles = [0, 30, 45, 60, 90]; const deg = angles[Math.floor(Math.random() * angles.length)]; correct = Math.round(Math.cos(deg * Math.PI / 180) * 100) / 100; text = 'cos(' + deg + '°) = '; }
+        else if (kind === 'tg') { const angles = [0, 30, 45, 60]; const deg = angles[Math.floor(Math.random() * angles.length)]; correct = Math.round(Math.tan(deg * Math.PI / 180) * 100) / 100; text = 'tg(' + deg + '°) = '; }
+        else { const p = [10, 20, 25, 50][Math.floor(Math.random() * 4)], n = [20, 40, 50, 80, 100][Math.floor(Math.random() * 5)]; correct = Math.round(n * p / 100); text = p + '% от ' + n + ' = '; }
         const fmt = (v) => Number.isInteger(v) ? String(v) : v.toFixed(2);
         const isCorrect = Math.random() < 0.5;
         let shown;
         if (isCorrect) shown = correct;
-        else { const delta = (1 + Math.floor(Math.random()*5)) * (Math.random() < 0.5 ? -1 : 1); shown = Number.isInteger(correct) ? correct + delta : Math.round((correct + delta)*100)/100; }
+        else {
+          const delta = (1 + Math.floor(Math.random() * 5)) * (Math.random() < 0.5 ? -1 : 1);
+          shown = Number.isInteger(correct) ? correct + delta : Math.round((correct + delta) * 100) / 100;
+        }
         return { text: text + fmt(shown), isCorrect };
       }
 
+      /* -------- Геометрия -------- */
       function measure() { boxW = box.clientWidth; boxH = box.clientHeight; applyBasketSize(); }
       function applyBasketSize() {
         const isScaled = performance.now() < scaleBonusUntil;
@@ -1307,7 +1387,8 @@
         const h = isScaled ? BASE_BASKET_H * SCALE_FACTOR : BASE_BASKET_H;
         if (w !== basketW || h !== basketH) {
           basketW = w; basketH = h;
-          basket.style.width = basketW + 'px'; basket.style.height = basketH + 'px';
+          basket.style.width = basketW + 'px';
+          basket.style.height = basketH + 'px';
           setBasketX(basketX);
         }
       }
@@ -1316,22 +1397,30 @@
         basketX = Math.max(half, Math.min(boxW - half, x));
         basket.style.left = basketX + 'px';
       }
-      function updateLives() { livesEl.textContent = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, MAX_LIVES - lives)); }
+
+      /* -------- UI -------- */
+      function updateLives() {
+        livesEl.textContent = '❤'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, MAX_LIVES - lives));
+      }
       function updateScore() { scoreEl.textContent = score; }
       function showPopup(x, y, text, color) {
         const pop = document.createElement('div');
-        pop.className = 'score-popup'; pop.textContent = text;
-        pop.style.left = x + 'px'; pop.style.top = y + 'px'; pop.style.color = color;
-        box.appendChild(pop); setTimeout(() => pop.remove(), 800);
+        pop.className = 'score-popup';
+        pop.textContent = text;
+        pop.style.left = x + 'px';
+        pop.style.top = y + 'px';
+        pop.style.color = color;
+        box.appendChild(pop);
+        setTimeout(() => pop.remove(), 800);
       }
       function updateBonusIndicator(now) {
         bonusIndicator.innerHTML = '';
         const chips = [
-          { until: scaleBonusUntil,  icon: '📦', label: 'Шире',     color: '#a8e6ff' },
-          { until: slowBonusUntil,   icon: '⏳', label: 'Медленно', color: '#d9c2ff' },
-          { until: magnetBonusUntil, icon: '🧲', label: 'Магнит',   color: '#ffd9a8' }
+          { until: scaleBonusUntil, icon: '📦', label: 'Шире', color: '#a8e6ff' },
+          { until: slowBonusUntil, icon: '⏳', label: 'Медленно', color: '#d9c2ff' },
+          { until: magnetBonusUntil, icon: '🧲', label: 'Магнит', color: '#ffd9a8' }
         ];
-        chips.forEach(c => {
+        for (const c of chips) {
           if (now < c.until) {
             const chip = document.createElement('div');
             chip.className = 'bonus-chip';
@@ -1339,74 +1428,84 @@
             chip.style.color = c.color;
             bonusIndicator.appendChild(chip);
           }
-        });
+        }
       }
+      function setOverlayButtons(showStart, showShare) {
+        startBtn.style.display = showStart ? '' : 'none';
+        shareBtn.style.display = showShare ? '' : 'none';
+      }
+
+      /* -------- Предметы -------- */
       function spawnItem(now) {
         const t = pickType();
-        const x = 30 + Math.random() * (boxW - 60), y = -30;
+        const x = 30 + Math.random() * (boxW - 60);
+        const y = -30;
         const el = document.createElement('div');
         if (t.kind === 'grade') { el.className = 'grade-item ' + t.cls; el.textContent = t.grade; }
         else { el.className = 'bonus-item ' + t.cls; el.textContent = t.emoji; }
-        el.style.left = x + 'px'; el.style.top = y + 'px';
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
         itemsLayer.appendChild(el);
-        const baseVy = currentFallSpeed(now);
-        const vy = baseVy * (0.85 + Math.random() * 0.4);
+        const vy = currentFallSpeed(now) * (0.85 + Math.random() * 0.4);
         items.push({ el, x, y, vy, type: t, wobble: Math.random() * Math.PI * 2 });
       }
       function spawnGrade2(now, x) {
         const el = document.createElement('div');
-        el.className = 'grade-item g2'; el.textContent = '2';
-        el.style.left = x + 'px'; el.style.top = '-30px';
+        el.className = 'grade-item g2';
+        el.textContent = '2';
+        el.style.left = x + 'px';
+        el.style.top = '-30px';
         itemsLayer.appendChild(el);
-        items.push({ el, x, y: -30, vy: currentFallSpeed(now) * (1.1 + Math.random()*0.3), type: GRADES[3], wobble: Math.random()*Math.PI*2 });
+        items.push({ el, x, y: -30, vy: currentFallSpeed(now) * (1.1 + Math.random() * 0.3), type: GRADES[3], wobble: Math.random() * Math.PI * 2 });
       }
       function spawnMathCard(now) {
         const card = makeMathCard();
-        const x = 60 + Math.random() * (boxW - 120), y = -40;
-        const speed = currentFallSpeed(now) * 0.9;
+        const x = 60 + Math.random() * (boxW - 120);
+        const y = -40;
         const el = document.createElement('div');
-        el.className = 'math-card'; el.textContent = card.text;
-        el.style.left = x + 'px'; el.style.top = y + 'px';
+        el.className = 'math-card';
+        el.textContent = card.text;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
         itemsLayer.appendChild(el);
-        items.push({ el, x, y, vy: speed, type: { kind: 'math', isCorrect: card.isCorrect }, wobble: 0 });
+        items.push({ el, x, y, vy: currentFallSpeed(now) * 0.9, type: { kind: 'math', isCorrect: card.isCorrect }, wobble: 0 });
       }
       function removeItem(it) {
         if (it.el && it.el.parentNode) it.el.remove();
-        const i = items.indexOf(it); if (i >= 0) items.splice(i, 1);
-      }
-      function setOverlayButtons(vS, vSh) {
-        startBtn.style.display = vS ? '' : 'none';
-        shareBtn.style.display = vSh ? '' : 'none';
+        const i = items.indexOf(it);
+        if (i >= 0) items.splice(i, 1);
       }
       function clearAll() {
-        items.forEach(it => { if (it.el) it.el.remove(); }); items = [];
-        bonusIndicator.innerHTML = ''; sessionIndicator.style.display = 'none';
+        items.forEach(it => { if (it.el) it.el.remove(); });
+        items = [];
+        bonusIndicator.innerHTML = '';
+        sessionIndicator.style.display = 'none';
         blackoutOverlay.classList.remove('active');
-        cancelAnimationFrame(animId); animId = null;
+        cancelAnimationFrame(animId);
+        animId = null;
       }
       function resetBonuses() {
         scaleBonusUntil = 0; slowBonusUntil = 0; magnetBonusUntil = 0;
         basketW = BASE_BASKET_W; basketH = BASE_BASKET_H;
-        basket.style.width = basketW + 'px'; basket.style.height = basketH + 'px';
+        basket.style.width = basketW + 'px';
+        basket.style.height = basketH + 'px';
       }
 
+      /* -------- Ввод -------- */
       function onMouseMove(e) {
         if (!running || paused) return;
-        const rect = box.getBoundingClientRect();
-        setBasketX(e.clientX - rect.left);
+        setBasketX(e.clientX - box.getBoundingClientRect().left);
         takeManualControl();
       }
       function onTouchMove(e) {
         if (!running || paused) return;
         e.preventDefault();
-        const rect = box.getBoundingClientRect();
-        setBasketX(e.touches[0].clientX - rect.left);
+        setBasketX(e.touches[0].clientX - box.getBoundingClientRect().left);
         takeManualControl();
       }
       function onTouchStart(e) {
         if (!running || paused) return;
-        const rect = box.getBoundingClientRect();
-        setBasketX(e.touches[0].clientX - rect.left);
+        setBasketX(e.touches[0].clientX - box.getBoundingClientRect().left);
         takeManualControl();
       }
       function attachBoxHandlers() {
@@ -1420,75 +1519,73 @@
         box.removeEventListener('touchstart', onTouchStart);
       }
 
+      /* -------- Состояния -------- */
+      function showOverlay(title, showStart, showShare, scoreText) {
+        overlayTitle.textContent = title;
+        overlaySub.style.display = 'none';
+        overlayScore.style.display = scoreText != null ? 'block' : 'none';
+        if (scoreText != null) overlayScore.textContent = scoreText;
+        setOverlayButtons(showStart, showShare);
+        overlay.classList.remove('hidden');
+        box.classList.add('overlay-active');
+        box.style.touchAction = 'auto';
+      }
       function resetToIdle() {
         exitFullscreen();
         running = false; paused = false;
         clearAll(); resetBonuses(); detachBoxHandlers();
-        tilt.targetX = null;
         nextSessionAt = 0; sessionUntil = 0; sessionSpawnTimer = 0;
         gameStartTime = 0; blackoutTriggered = false; blackoutUntil = 0;
         keys.left = false; keys.right = false;
-        score = 0; lives = 3; updateScore(); updateLives();
-        pauseBtn.disabled = true; pauseBtn.textContent = '⏸'; exitBtn.disabled = true;
-        overlayTitle.textContent = 'Лови карточки с ответами!';
-        overlaySub.style.display = 'block'; overlayScore.style.display = 'none';
-        startBtn.textContent = 'Играть'; setOverlayButtons(true, false);
-        overlay.classList.remove('hidden'); box.classList.add('overlay-active');
-        box.style.touchAction = 'auto';
+        score = 0; lives = 3;
+        updateScore(); updateLives();
+        pauseBtn.disabled = true; pauseBtn.textContent = '⏸';
+        exitBtn.disabled = true;
+        overlaySub.style.display = 'block';
+        startBtn.textContent = 'Играть';
+        showOverlay('Лови карточки с ответами!', true, false, null);
         measure(); setBasketX(boxW / 2);
       }
-      function endGame() {
+      function finishGame(title) {
         exitFullscreen();
         running = false; paused = false;
         clearAll(); detachBoxHandlers();
-        tilt.targetX = null;
-        nextSessionAt = 0; sessionUntil = 0; sessionSpawnTimer = 0;
-        keys.left = false; keys.right = false;
-        if (score > best) { best = score; try { localStorage.setItem('gradesGameBest', String(best)); } catch (e) {} bestEl.textContent = best; }
-        pauseBtn.disabled = true; pauseBtn.textContent = '⏸'; exitBtn.disabled = true;
+        if (score > best) {
+          best = score;
+          try { localStorage.setItem('gradesGameBest', String(best)); } catch (e) {}
+          bestEl.textContent = best;
+        }
+        pauseBtn.disabled = true; pauseBtn.textContent = '⏸';
+        exitBtn.disabled = true;
         soundGameOver();
-        overlayTitle.textContent = 'Игра окончена';
-        overlaySub.style.display = 'none'; overlayScore.style.display = 'block';
-        overlayScore.textContent = score; startBtn.textContent = 'Ещё раз';
-        setOverlayButtons(true, true);
-        overlay.classList.remove('hidden'); box.classList.add('overlay-active');
-        box.style.touchAction = 'auto';
+        startBtn.textContent = 'Ещё раз';
+        showOverlay(title, true, true, score);
       }
-      function timeUp() {
-        exitFullscreen();
-        running = false; paused = false;
-        clearAll(); detachBoxHandlers();
-        tilt.targetX = null;
-        if (score > best) { best = score; try { localStorage.setItem('gradesGameBest', String(best)); } catch (e) {} bestEl.textContent = best; }
-        pauseBtn.disabled = true; pauseBtn.textContent = '⏸'; exitBtn.disabled = true;
-        soundGameOver();
-        overlayTitle.textContent = '⏳ Время вышло!';
-        overlaySub.style.display = 'none'; overlayScore.style.display = 'block';
-        overlayScore.textContent = score; startBtn.textContent = 'Ещё раз';
-        setOverlayButtons(true, true);
-        overlay.classList.remove('hidden'); box.classList.add('overlay-active');
-        box.style.touchAction = 'auto';
-      }
+      function endGame() { finishGame('Игра окончена'); }
+      function timeUp() { finishGame('⏳ Время вышло!'); }
+
       function startGame() {
         tiltPermissionAsked = false;
         requestTiltPermission();
-        enterFullscreen(box);
+        enterFullscreen();
         measure(); clearAll(); resetBonuses();
         const ctx = getAudioCtx(); if (ctx && ctx.state === 'suspended') ctx.resume();
-        score = 0; lives = 3; updateScore(); updateLives();
+        score = 0; lives = 3;
+        updateScore(); updateLives();
         spawnTimer = 0; spawnInterval = SPAWN_START;
         gameStartTime = performance.now();
         nextSessionAt = gameStartTime + SESSION_INTERVAL;
         sessionUntil = 0; sessionSpawnTimer = 0;
         blackoutTriggered = false; blackoutUntil = 0;
         keys.left = false; keys.right = false;
-        tilt.targetX = null;
         setBasketX(boxW / 2);
-        overlay.classList.add('hidden'); box.classList.remove('overlay-active');
+        overlay.classList.add('hidden');
+        box.classList.remove('overlay-active');
         setOverlayButtons(true, false);
         box.style.touchAction = 'none';
         attachBoxHandlers();
-        pauseBtn.disabled = false; pauseBtn.textContent = '⏸'; exitBtn.disabled = false;
+        pauseBtn.disabled = false; pauseBtn.textContent = '⏸';
+        exitBtn.disabled = false;
         running = true; paused = false;
         lastTime = performance.now();
         animId = requestAnimationFrame(loop);
@@ -1498,43 +1595,47 @@
         if (!running) return;
         paused = !paused;
         if (paused) {
-          pauseBtn.textContent = '▶'; overlayTitle.textContent = 'Пауза';
-          overlaySub.style.display = 'none'; overlayScore.style.display = 'none';
-          setOverlayButtons(false, false);
-          overlay.classList.remove('hidden'); box.classList.add('overlay-active');
-          box.style.touchAction = 'auto';
+          pauseBtn.textContent = '▶';
           detachBoxHandlers();
           cancelAnimationFrame(animId); animId = null;
+          showOverlay('Пауза', false, false, null);
         } else {
           pauseBtn.textContent = '⏸';
-          overlay.classList.add('hidden'); box.classList.remove('overlay-active');
+          overlay.classList.add('hidden');
+          box.classList.remove('overlay-active');
           box.style.touchAction = 'none';
           attachBoxHandlers();
           lastTime = performance.now();
           animId = requestAnimationFrame(loop);
         }
       }
+
       function applyBonus(bonus, it) {
         const now = performance.now();
-        if (bonus === 'scale') { scaleBonusUntil = now + SCALE_DURATION; showPopup(it.x, it.y, '📦 Шире!', '#a8e6ff'); soundBonus(); }
+        if (bonus === 'scale') { scaleBonusUntil = now + SCALE_DURATION; showPopup(it.x, it.y, '📦 Шире!', '#a8e6ff'); }
         else if (bonus === 'life') {
           if (lives < MAX_LIVES) { lives++; updateLives(); showPopup(it.x, it.y, '+❤', '#ff8a8a'); }
           else { score += 20; updateScore(); showPopup(it.x, it.y, '+20', '#ff8a8a'); }
-          soundBonus();
-        } else if (bonus === 'slow') { slowBonusUntil = now + SLOW_DURATION; showPopup(it.x, it.y, '⏳ Медленно', '#d9c2ff'); soundBonus(); }
-        else if (bonus === 'magnet') { magnetBonusUntil = now + MAGNET_DURATION; showPopup(it.x, it.y, '🧲 Магнит', '#ffd9a8'); soundBonus(); }
+        }
+        else if (bonus === 'slow') { slowBonusUntil = now + SLOW_DURATION; showPopup(it.x, it.y, '⏳ Медленно', '#d9c2ff'); }
+        else if (bonus === 'magnet') { magnetBonusUntil = now + MAGNET_DURATION; showPopup(it.x, it.y, '🧲 Магнит', '#ffd9a8'); }
+        soundBonus();
       }
       function resolveMath(it) {
         const el = it.el;
         if (it.type.isCorrect) {
-          el.classList.add('correct-flash'); score += 25; updateScore();
-          showPopup(it.x, it.y, '✓ +25', '#7dff9e'); soundCorrect();
+          el.classList.add('correct-flash');
+          score += 25; updateScore();
+          showPopup(it.x, it.y, '✓ +25', '#7dff9e');
+          soundCorrect();
         } else {
-          el.classList.add('wrong-flash'); lives--; updateLives();
-          showPopup(it.x, it.y, '✗ −❤', '#ff6b6b'); soundWrong();
+          el.classList.add('wrong-flash');
+          lives--; updateLives();
+          showPopup(it.x, it.y, '✗ −❤', '#ff6b6b');
+          soundWrong();
         }
         setTimeout(() => removeItem(it), 400);
-        if (lives <= 0) setTimeout(() => endGame(), 450);
+        if (lives <= 0) setTimeout(endGame, 450);
       }
 
       function loop(now) {
@@ -1543,51 +1644,44 @@
 
         const dtRaw = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
-        const dt = (now < slowBonusUntil) ? dtRaw * 0.45 : dtRaw;
+        const dt = now < slowBonusUntil ? dtRaw * 0.45 : dtRaw;
 
         applyBasketSize();
         updateBonusIndicator(now);
 
-        if (tilt.enabled && tilt.active && window.__tilt) {
-          const t = window.__tilt;
-          updateGlobalScreenAngle();
-          const norm = t.xNorm;
-          const target = (norm * 0.5 + 0.5) * boxW;
-          tilt.targetX = target;
-          const next = basketX + (target - basketX) * tilt.smoothing;
-          setBasketX(next);
+        if (tilt.enabled && tilt.active) {
+          const target = (tiltState.xNorm * 0.5 + 0.5) * boxW;
+          setBasketX(basketX + (target - basketX) * tilt.smoothing);
         }
-
         if (keys.left && !keys.right) { setBasketX(basketX - KEY_SPEED * dtRaw); takeManualControl(); }
         else if (keys.right && !keys.left) { setBasketX(basketX + KEY_SPEED * dtRaw); takeManualControl(); }
 
-        let inSession = now < sessionUntil;
+        const inSession = now < sessionUntil;
         if (!inSession && now >= nextSessionAt) {
           sessionUntil = now + SESSION_DURATION;
           nextSessionAt = now + SESSION_INTERVAL + SESSION_DURATION;
-          sessionSpawnTimer = 0; inSession = true;
-          showToast('📚 СЕССИЯ! Больше карточек!'); soundSession();
+          sessionSpawnTimer = 0;
+          showToast('📚 СЕССИЯ! Больше карточек!');
+          soundSession();
         }
         sessionIndicator.style.display = inSession ? 'block' : 'none';
 
-        if (!blackoutTriggered && (now - gameStartTime) >= BLACKOUT_AT) {
-          blackoutTriggered = true; blackoutUntil = now + BLACKOUT_DURATION;
+        if (!blackoutTriggered && now - gameStartTime >= BLACKOUT_AT) {
+          blackoutTriggered = true;
+          blackoutUntil = now + BLACKOUT_DURATION;
           blackoutOverlay.classList.add('active');
-          showToast('🕯️ ПРЕПОД ВАЛИТ! Шквал карточек!'); soundBlackout();
+          showToast('🕯️ ПРЕПОД ВАЛИТ! Шквал карточек!');
+          soundBlackout();
         }
         const inBlackout = blackoutTriggered && now < blackoutUntil;
 
-        if (inBlackout) {
-          spawnTimer += dtRaw * 1000;
-          if (spawnTimer >= BLACKOUT_SPAWN) {
-            spawnTimer = 0;
+        spawnTimer += dtRaw * 1000;
+        const interval = inBlackout ? BLACKOUT_SPAWN : (inSession ? SESSION_SPAWN : spawnInterval);
+        if (spawnTimer >= interval) {
+          spawnTimer = 0;
+          if (inBlackout) {
             for (let k = 0; k < BLACKOUT_BURST; k++) spawnMathCard(now);
-          }
-        } else {
-          spawnTimer += dtRaw * 1000;
-          const effectiveInterval = inSession ? SESSION_SPAWN : spawnInterval;
-          if (spawnTimer >= effectiveInterval) {
-            spawnTimer = 0;
+          } else {
             if (inSession) { if (Math.random() < 0.6) spawnMathCard(now); else spawnItem(now); }
             else { if (Math.random() < 0.35) spawnMathCard(now); else spawnItem(now); }
             if (inSession) {
@@ -1606,13 +1700,16 @@
         for (let i = items.length - 1; i >= 0; i--) {
           const it = items[i];
           const isMath = it.type.kind === 'math';
-          it.wobble += dt * 4; it.y += it.vy * dt;
+          it.wobble += dt * 4;
+          it.y += it.vy * dt;
           if (magnetActive && !isMath && !(it.type.kind === 'grade' && it.type.grade === 2)) {
             const dx = basketX - it.x;
             if (it.y > boxH * 0.35) it.x += dx * Math.min(1, dt * 4);
           }
           const wobbleX = isMath ? 0 : Math.sin(it.wobble) * 6;
-          it.el.style.left = (it.x + wobbleX) + 'px'; it.el.style.top = it.y + 'px';
+          it.el.style.left = (it.x + wobbleX) + 'px';
+          it.el.style.top = it.y + 'px';
+
           const w = isMath ? Math.max(60, it.el.offsetWidth) : ITEM_SIZE;
           const h = isMath ? Math.max(28, it.el.offsetHeight) : ITEM_SIZE;
           const itemBottom = it.y + h / 2;
@@ -1620,19 +1717,31 @@
           const itemRight = it.x + wobbleX + w / 2;
           const basketLeft = basketX - halfBasket;
           const basketRight = basketX + halfBasket;
-          if (itemBottom >= basketTop && itemBottom <= basketTop + basketH + 10 && itemRight >= basketLeft && itemLeft <= basketRight) {
-            if (isMath) { if (it.resolving) continue; it.resolving = true; resolveMath(it); }
-            else if (it.type.kind === 'grade') {
+
+          if (itemBottom >= basketTop && itemBottom <= basketTop + basketH + 10 &&
+              itemRight >= basketLeft && itemLeft <= basketRight) {
+            if (isMath) {
+              if (it.resolving) continue;
+              it.resolving = true;
+              resolveMath(it);
+            } else if (it.type.kind === 'grade') {
               if (it.type.grade === 2) {
-                lives--; updateLives(); showPopup(it.x, it.y, '💥', '#ff6b6b'); soundWrong();
-                removeItem(it); if (lives <= 0) { endGame(); return; }
+                lives--; updateLives();
+                showPopup(it.x, it.y, '💥', '#ff6b6b');
+                soundWrong();
+                removeItem(it);
+                if (lives <= 0) { endGame(); return; }
               } else {
                 score += it.type.points; updateScore();
                 const colors = { 5: '#7dff9e', 4: '#ffe680', 3: '#ffb37d' };
                 showPopup(it.x, it.y, '+' + it.type.points, colors[it.type.grade]);
-                soundCorrect(); removeItem(it);
+                soundCorrect();
+                removeItem(it);
               }
-            } else { applyBonus(it.type.bonus, it); removeItem(it); }
+            } else {
+              applyBonus(it.type.bonus, it);
+              removeItem(it);
+            }
             continue;
           }
           if (it.y > boxH + 80) removeItem(it);
@@ -1640,6 +1749,7 @@
         animId = requestAnimationFrame(loop);
       }
 
+      /* -------- Канвас и шаринг -------- */
       function buildResultCanvas() {
         const W = 640, H = 480;
         const canvas = document.createElement('canvas');
@@ -1647,57 +1757,43 @@
         const ctx = canvas.getContext('2d');
         const bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, '#0f2846'); bg.addColorStop(1, '#050f1e');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(150, 200, 255, 0.4)'; ctx.lineWidth = 3; ctx.strokeRect(8, 8, W - 16, H - 16);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(150, 200, 255, 0.4)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(8, 8, W - 16, H - 16);
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#eaf4ff'; ctx.font = 'bold 30px "Segoe UI", Arial, sans-serif';
-        ctx.shadowColor = 'rgba(140, 200, 255, 0.9)'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#eaf4ff';
+        ctx.font = 'bold 30px "Segoe UI", Arial, sans-serif';
+        ctx.shadowColor = 'rgba(140, 200, 255, 0.9)';
+        ctx.shadowBlur = 18;
         ctx.fillText('🎄 Мой результат 🎄', W / 2, 70);
-        ctx.shadowBlur = 24; ctx.fillStyle = '#ffe98a';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#ffe98a';
         ctx.font = 'bold 72px "Segoe UI", Arial, sans-serif';
         ctx.fillText(String(score), W / 2, 190);
-        ctx.shadowBlur = 8; ctx.fillStyle = 'rgba(200, 225, 255, 0.85)';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = 'rgba(200, 225, 255, 0.85)';
         ctx.font = '18px "Segoe UI", Arial, sans-serif';
         ctx.fillText('очков', W / 2, 225);
-        ctx.shadowBlur = 10; ctx.fillStyle = '#a8e6ff';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#a8e6ff';
         ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
         ctx.fillText('Рекорд: ' + best, W / 2, 285);
-        ctx.shadowBlur = 4; ctx.fillStyle = 'rgba(190, 215, 255, 0.75)';
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = 'rgba(190, 215, 255, 0.75)';
         ctx.font = '15px "Segoe UI", Arial, sans-serif';
         ctx.fillText('Лови карточки с ответами!', W / 2, 330);
-        ctx.shadowBlur = 12; ctx.font = '46px "Segoe UI", Arial, sans-serif';
+        ctx.shadowBlur = 12;
+        ctx.font = '46px "Segoe UI", Arial, sans-serif';
         ctx.fillText('🎁 ⭐ 🧮 🧲', W / 2, 395);
-        ctx.shadowBlur = 6; ctx.fillStyle = 'rgba(255, 230, 140, 0.9)';
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = 'rgba(255, 230, 140, 0.9)';
         ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
         ctx.fillText('vk.ru/sinergi_f1  ·  vk.ru/roweb_help4u', W / 2, 450);
         return canvas;
       }
-
-      // Новая логика: скриншот → копирование PNG в буфер + одновременно скачивание
-      function shareResult() {
-        const canvas = buildResultCanvas();
-
-        // 1) Копируем изображение в буфер обмена (для вставки в VK по Ctrl+V)
-        let copied = false;
-        let copyPromise = Promise.resolve(false);
-
-        if (navigator.clipboard && window.ClipboardItem) {
-          copyPromise = new Promise((resolve) => {
-            canvas.toBlob(async (blob) => {
-              if (!blob) { resolve(false); return; }
-              try {
-                const item = new ClipboardItem({ 'image/png': blob });
-                await navigator.clipboard.write([item]);
-                copied = true;
-                resolve(true);
-              } catch (e) {
-                resolve(false);
-              }
-            }, 'image/png');
-          });
-        }
-
-        // 2) Одновременно запускаем скачивание файла (запасной вариант)
+      function downloadCanvas(canvas) {
         const dataURL = canvas.toDataURL('image/png');
         const a = document.createElement('a');
         const date = new Date();
@@ -1709,35 +1805,59 @@
         a.download = 'newyear-result_' + score + 'очков_' + stamp + '.png';
         a.href = dataURL;
         a.click();
-
-        // 3) Сообщение о завершении копирования
+      }
+      function shareResult() {
+        const canvas = buildResultCanvas();
+        let copyPromise = Promise.resolve(false);
+        if (navigator.clipboard && window.ClipboardItem) {
+          copyPromise = new Promise((resolve) => {
+            canvas.toBlob(async (blob) => {
+              if (!blob) { resolve(false); return; }
+              try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                resolve(true);
+              } catch (e) { resolve(false); }
+            }, 'image/png');
+          });
+        }
+        downloadCanvas(canvas);
         copyPromise.then((ok) => {
-          if (ok) {
-            showToast('📋 Скриншот скопирован! Вставьте в VK (Ctrl+V). Файл также скачан.');
-          } else {
-            showToast('📷 Скриншот скачан. (Копирование в буфер недоступно в этом браузере)');
-          }
+          if (ok) showToast('📋 Скриншот скопирован! Вставьте в VK (Ctrl+V). Файл также скачан.');
+          else showToast('📷 Скриншот скачан. (Копирование в буфер недоступно в этом браузере)');
         });
       }
 
+      /* -------- Клавиатура -------- */
       function isTypingTarget(el) {
         if (!el) return false;
         const tag = el.tagName;
         return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
       }
-
       document.addEventListener('keydown', (e) => {
         if (isTypingTarget(document.activeElement)) return;
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') {
-          keys.left = true; takeManualControl(); if (running && !paused) e.preventDefault(); return;
+          keys.left = true; takeManualControl();
+          if (running && !paused) e.preventDefault();
+          return;
         }
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
-          keys.right = true; takeManualControl(); if (running && !paused) e.preventDefault(); return;
+          keys.right = true; takeManualControl();
+          if (running && !paused) e.preventDefault();
+          return;
         }
-        if (e.key === ' ' || e.code === 'Space') { if (running) { e.preventDefault(); togglePause(); } return; }
-        if (e.key === 'Enter') { if (!running || paused) { e.preventDefault(); if (!running) startGame(); else if (paused) togglePause(); } return; }
+        if (e.key === ' ' || e.code === 'Space') {
+          if (running) { e.preventDefault(); togglePause(); }
+          return;
+        }
+        if (e.key === 'Enter') {
+          if (!running || paused) {
+            e.preventDefault();
+            if (!running) startGame();
+            else if (paused) togglePause();
+          }
+          return;
+        }
         if (e.key === 'Escape') {
-          // ESC — полный выход из игры в исходное состояние (не пауза)
           if (running || paused) { e.preventDefault(); resetToIdle(); }
           return;
         }
@@ -1755,46 +1875,64 @@
 
       window.addEventListener('resize', () => {
         if (!running) { measure(); setBasketX(boxW / 2); }
-        else { const oldW = boxW; measure(); if (oldW > 0) setBasketX(basketX * (boxW / oldW)); }
+        else {
+          const oldW = boxW;
+          measure();
+          if (oldW > 0) setBasketX(basketX * (boxW / oldW));
+        }
       });
       setTimeout(() => { measure(); setBasketX(boxW / 2); }, 100);
     })();
 
+    /* ============================================================
+       6. JINGLE BELLS НА СНЕЖИНКЕ
+       ============================================================ */
     (function topSnowflakeJingle() {
       const flake = document.getElementById('topSnowflake');
       if (!flake) return;
       const N = { E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
       const melody = [
-        [N.E5,0.25],[N.E5,0.25],[N.E5,0.50],[N.E5,0.25],[N.E5,0.25],[N.E5,0.50],
-        [N.E5,0.25],[N.G5,0.25],[N.C5,0.37],[N.D5,0.13],[N.E5,0.60],
-        [N.F5,0.25],[N.F5,0.25],[N.F5,0.37],[N.F5,0.13],[N.F5,0.25],
-        [N.E5,0.25],[N.E5,0.25],[N.E5,0.13],[N.E5,0.13],[N.E5,0.25],
-        [N.D5,0.25],[N.D5,0.25],[N.E5,0.25],[N.D5,0.50],[N.G5,0.50]
+        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.50], [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.50],
+        [N.E5, 0.25], [N.G5, 0.25], [N.C5, 0.37], [N.D5, 0.13], [N.E5, 0.60],
+        [N.F5, 0.25], [N.F5, 0.25], [N.F5, 0.37], [N.F5, 0.13], [N.F5, 0.25],
+        [N.E5, 0.25], [N.E5, 0.25], [N.E5, 0.13], [N.E5, 0.13], [N.E5, 0.25],
+        [N.D5, 0.25], [N.D5, 0.25], [N.E5, 0.25], [N.D5, 0.50], [N.G5, 0.50]
       ];
       let playing = false;
       function playJingle() {
-        if (playing) return; playing = true;
-        const ctx = getAudioCtx(); if (!ctx) { playing = false; return; }
+        if (playing) return;
+        playing = true;
+        const ctx = getAudioCtx();
+        if (!ctx) { playing = false; return; }
         if (ctx.state === 'suspended') ctx.resume();
-        const start = ctx.currentTime + 0.05; let t = start;
-        melody.forEach(([freq, dur]) => {
-          const osc = ctx.createOscillator(); const gain = ctx.createGain();
-          osc.type = 'triangle'; osc.frequency.value = freq;
+        let t = ctx.currentTime + 0.05;
+        for (const [freq, dur] of melody) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
           gain.gain.setValueAtTime(0.0001, t);
           gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.9);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(t); osc.stop(t + dur); t += dur;
-        });
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+          t += dur;
+        }
         const lastT = t;
         [2637, 3136, 3951].forEach((f, i) => {
-          const osc = ctx.createOscillator(); const gain = ctx.createGain();
-          osc.type = 'sine'; osc.frequency.value = f;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
           gain.gain.setValueAtTime(0.0001, lastT + i * 0.05);
           gain.gain.exponentialRampToValueAtTime(0.08, lastT + i * 0.05 + 0.01);
           gain.gain.exponentialRampToValueAtTime(0.0001, lastT + i * 0.05 + 0.5);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(lastT + i * 0.05); osc.stop(lastT + i * 0.05 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(lastT + i * 0.05);
+          osc.stop(lastT + i * 0.05 + 0.5);
         });
         const total = melody.reduce((s, [, d]) => s + d, 0) + 0.6;
         setTimeout(() => { playing = false; }, total * 1000 + 100);
